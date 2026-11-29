@@ -15,7 +15,7 @@ from sklearn.metrics import (
 )
 
 st.set_page_config(
-    page_title="Portal Evaluasi Zero Trust & Deteksi Anomali - LMS CeLOE",
+    page_title="Dashboard Evaluasi Keamanan Data Mahasiswa (LMS CeLOE)",
     layout="wide",
 )
 
@@ -205,21 +205,21 @@ def cek_gateway_lokal():
 gateway_lokal_aktif = cek_gateway_lokal()
 status_badge = "● Server Gateway Lokal Aktif (:8080)" if gateway_lokal_aktif else "● Prototipe Gateway CeLOE • Online"
 
-st.markdown(f"""
-    <div style="background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); padding: 18px 24px; border-radius: 12px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; color: white; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);">
-        <div>
-            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: #93c5fd; font-weight: 600;">
-                Smart Campus Security Operations • LMS CeLOE
-            </div>
-            <div style="font-size: 1.42rem; font-weight: 700; margin-top: 2px;">
-                Portal Evaluasi Zero Trust &amp; Deteksi Anomali
-            </div>
+h1, h2 = st.columns([4.2, 1.8])
+with h1:
+    st.markdown("""
+        <div style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.8px; color: #3b82f6; font-weight: 700; margin-bottom: -12px;">
+            Zero Trust Architecture • Microsegmentation • Anomaly Detection
         </div>
-        <div style="background: rgba(22, 163, 74, 0.22); border: 1px solid #4ade80; color: #86efac; padding: 7px 15px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap;">
+    """, unsafe_allow_html=True)
+    st.markdown("## Dashboard Evaluasi Keamanan Data Mahasiswa (LMS CeLOE)")
+
+with h2:
+    st.markdown(f"""
+        <div style="margin-top: 22px; background: rgba(22, 163, 74, 0.14); border: 1px solid #16a34a; color: #22c55e; padding: 7px 14px; border-radius: 20px; text-align: center; font-weight: 700; font-size: 0.84rem;">
             {status_badge}
         </div>
-    </div>
-""", unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 # =====================================================================
 # 4. BAGIAN 1: PANEL PENGUJIAN KONTROL AKSES & DETEKSI ANOMALI
@@ -563,8 +563,9 @@ else:
 # 8. FOOTER PORTAL RESMI
 # =====================================================================
 st.markdown("""
-    <div style="margin-top: 28px; padding-top: 14px; border-top: 1px solid #cbd5e1; text-align: center; color: #64748b; font-size: 0.82rem;">
-        <strong>Prototipe Sistem Keamanan Data Mahasiswa Berbasis Zero Trust Architecture (ZTA)</strong><br>
-        Studi Kasus LMS CeLOE • Program Studi S1 Teknik Komputer — Telkom University Surabaya (2026)
+    <div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #cbd5e1; text-align: center; color: #64748b; font-size: 0.81rem; line-height: 1.55;">
+        <strong style="color: #475569;">Perancangan dan Evaluasi Sistem Keamanan Data Mahasiswa Berbasis Zero Trust Architecture dengan Microsegmentation Network</strong><br>
+        Integrasi Kontrol Akses Zero Trust, Isolasi Segmen Layanan, dan Deteksi Anomali Isolation Forest — Studi Kasus LMS CeLOE<br>
+        Program Studi S1 Teknik Komputer • Fakultas Teknik Elektro • Telkom University Surabaya (2026)
     </div>
 """, unsafe_allow_html=True)

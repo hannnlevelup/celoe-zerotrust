@@ -136,11 +136,12 @@ def bangun_model_dan_dataset_paper():
         "mean_anom": round(float(skor[y == 1].mean()), 2),
     }
 
+    # Saran 2: Label sumbu X ringkas & jelas agar tidak terpotong
     label_skenario_map = {
-        "S1": "S1: Buka Data Mahasiswa Lain",
-        "S2": "S2: Akun Dosen Dipakai Pihak Lain",
-        "S4": "S4: Login Gagal Berulang (Dini Hari)",
-        "S5": "S5: Unduh Banyak Data Sekaligus",
+        "S1": "S1: Akses Data Lain",
+        "S2": "S2: Akun Dosen Dicuri",
+        "S4": "S4: Brute Force Dini Hari",
+        "S5": "S5: Unduh Data Massal",
     }
 
     per_skenario = (
@@ -452,13 +453,14 @@ with g1:
     chart_recall = (
         alt.Chart(df_recall_skenario)
         .encode(
-            x=alt.X("Skenario:N", axis=alt.Axis(labelAngle=-12, labelLimit=250, title=None)),
+            x=alt.X("Skenario:N", axis=alt.Axis(labelAngle=0, labelLimit=200, title=None)),
             y=alt.Y("Recall (%):Q", scale=alt.Scale(domain=[0, 115]), title="Recall (%)"),
+            tooltip=["Skenario", "Jumlah", "Terdeteksi", "Recall (%)"],
         )
     )
-    bars = chart_recall.mark_bar(size=45, color="#1f4e79")
-    labels = chart_recall.mark_text(dy=-8, fontWeight="bold", fontSize=12).encode(text="Recall (%):Q")
-    st.altair_chart((bars + labels).properties(height=240), use_container_width=True)
+    bars = chart_recall.mark_bar(size=48, color="#2563eb", cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+    labels = chart_recall.mark_text(dy=-8, fontWeight="bold", fontSize=12, color="#e2e8f0").encode(text="Recall (%):Q")
+    st.altair_chart((bars + labels).properties(height=245), use_container_width=True)
 
 with g2:
     st.markdown("**Grafik 2: Sebaran Skor Normal vs Anomali (dan Posisi Uji Terakhir)**")
@@ -466,16 +468,23 @@ with g2:
     df_hist["Kategori"] = df_hist["label"].map({0: "Normal (10.197)", 1: "Anomali Sisipan (90)"})
     chart_dist = (
         alt.Chart(df_hist)
-        .mark_bar(opacity=0.82)
+        .mark_bar(opacity=0.85)
         .encode(
             x=alt.X("skor_anomali:Q", bin=alt.Bin(maxbins=35), title="Skor Anomali s(x,n)"),
             y=alt.Y("count():Q", scale=alt.Scale(type="symlog"), title="Jumlah Observasi (Skala Log)"),
-            color=alt.Color("Kategori:N", scale=alt.Scale(range=["#93c5fd", "#dc2626"])),
+            color=alt.Color(
+                "Kategori:N",
+                scale=alt.Scale(
+                    domain=["Normal (10.197)", "Anomali Sisipan (90)"],
+                    range=["#60a5fa", "#ef4444"]
+                ),
+            ),
+            tooltip=["Kategori", alt.Tooltip("count():Q", title="Jumlah Observasi")],
         )
     )
 
     df_thresh = pd.DataFrame({"x": [metrik_paper["ambang"]]})
-    rule_thresh = alt.Chart(df_thresh).mark_rule(color="#475569", strokeDash=[4, 4], size=1.5).encode(x="x:Q")
+    rule_thresh = alt.Chart(df_thresh).mark_rule(color="#94a3b8", strokeDash=[4, 4], size=1.5).encode(x="x:Q")
 
     layers = [chart_dist, rule_thresh]
 
@@ -483,15 +492,15 @@ with g2:
         skor_uji_terakhir = st.session_state.riwayat_uji[-1]["Skor Isolation Forest"]
         df_uji_line = pd.DataFrame({"x": [skor_uji_terakhir]})
         rule_uji = alt.Chart(df_uji_line).mark_rule(
-            color="#16a34a" if skor_uji_terakhir < metrik_paper["ambang"] else "#d97706", size=2.5
+            color="#22c55e" if skor_uji_terakhir < metrik_paper["ambang"] else "#f59e0b", size=2.5
         ).encode(x="x:Q")
         text_uji = alt.Chart(df_uji_line).mark_text(
             align="left", dx=5, dy=-95, fontWeight="bold", fontSize=11,
-            color="#15803d" if skor_uji_terakhir < metrik_paper["ambang"] else "#b45309"
+            color="#22c55e" if skor_uji_terakhir < metrik_paper["ambang"] else "#f59e0b"
         ).encode(x="x:Q", text=alt.value(f"Uji Terakhir: {skor_uji_terakhir:.3f}"))
         layers.extend([rule_uji, text_uji])
 
-    st.altair_chart(alt.layer(*layers).properties(height=240), use_container_width=True)
+    st.altair_chart(alt.layer(*layers).properties(height=245), use_container_width=True)
 
 t1, t2 = st.columns(2)
 with t1:

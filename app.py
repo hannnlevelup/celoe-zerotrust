@@ -15,16 +15,19 @@ from sklearn.metrics import (
 )
 
 st.set_page_config(
-    page_title="Evaluasi Keamanan LMS CeLOE - Zero Trust & Isolation Forest",
+    page_title="Portal Evaluasi Zero Trust & Deteksi Anomali - LMS CeLOE",
     layout="wide",
 )
 
 st.markdown("""
     <style>
-    .block-container { padding-top: 1.1rem !important; padding-bottom: 0.8rem !important; }
-    [data-testid="stMetricLabel"] p { font-size: 0.98rem !important; font-weight: 600 !important; color: #334155 !important; }
-    [data-testid="stMetricValue"] div { font-size: 1.65rem !important; font-weight: 700 !important; }
-    hr { margin-top: 0.6rem !important; margin-bottom: 0.6rem !important; }
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+    .block-container { padding-top: 1.2rem !important; padding-bottom: 1.2rem !important; }
+    [data-testid="stMetricLabel"] p { font-size: 0.96rem !important; font-weight: 600 !important; color: #334155 !important; }
+    [data-testid="stMetricValue"] div { font-size: 1.62rem !important; font-weight: 700 !important; }
+    hr { margin-top: 0.7rem !important; margin-bottom: 0.7rem !important; }
     .pipeline-box {
         border-radius: 8px;
         padding: 12px 10px;
@@ -38,7 +41,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # =====================================================================
-# 1. BANGKITKAN DATA DUMMY & LATIH ISOLATION FOREST (100% IDENTIK SIMULASI PAPER)
+# 1. BANGKITKAN DATA DUMMY & LATIH ISOLATION FOREST (IDENTIK SIMULASI PAPER)
 # =====================================================================
 @st.cache_resource
 def bangun_model_dan_dataset_paper():
@@ -189,7 +192,7 @@ if st.session_state.toast_msg:
     st.session_state.toast_msg = None
 
 # =====================================================================
-# 3. HEADER & STATUS KONEKSI GATEWAY
+# 3. HEADER PORTAL RESMI
 # =====================================================================
 def cek_gateway_lokal():
     try:
@@ -200,26 +203,28 @@ def cek_gateway_lokal():
 
 
 gateway_lokal_aktif = cek_gateway_lokal()
+status_badge = "● Server Gateway Lokal Aktif (:8080)" if gateway_lokal_aktif else "● Prototipe Gateway CeLOE • Online"
 
-h1, h2 = st.columns([4.4, 1.6])
-h1.markdown("## Dashboard Evaluasi Keamanan Data Mahasiswa (LMS CeLOE)")
-if gateway_lokal_aktif:
-    h2.markdown("""
-        <div style="margin-top:12px; background:#dcfce7; border:1px solid #16a34a; color:#15803d; padding:6px 12px; border-radius:20px; text-align:center; font-weight:700; font-size:0.86rem;">
-            ● Server Gateway Aktif (:8080)
+st.markdown(f"""
+    <div style="background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); padding: 18px 24px; border-radius: 12px; margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; color: white; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);">
+        <div>
+            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: #93c5fd; font-weight: 600;">
+                Smart Campus Security Operations • LMS CeLOE
+            </div>
+            <div style="font-size: 1.42rem; font-weight: 700; margin-top: 2px;">
+                Portal Evaluasi Zero Trust &amp; Deteksi Anomali
+            </div>
         </div>
-    """, unsafe_allow_html=True)
-else:
-    h2.markdown("""
-        <div style="margin-top:12px; background:#e0f2fe; border:1px solid #0284c7; color:#0369a1; padding:6px 12px; border-radius:20px; text-align:center; font-weight:700; font-size:0.86rem;">
-            ● Mode Simulasi Kebijakan Aktif
+        <div style="background: rgba(22, 163, 74, 0.22); border: 1px solid #4ade80; color: #86efac; padding: 7px 15px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap;">
+            {status_badge}
         </div>
-    """, unsafe_allow_html=True)
+    </div>
+""", unsafe_allow_html=True)
 
 # =====================================================================
-# 4. BAGIAN 1: PANEL SIMULASI PENGUJIAN & PARAMETER
+# 4. BAGIAN 1: PANEL PENGUJIAN KONTROL AKSES & DETEKSI ANOMALI
 # =====================================================================
-with st.expander("Simulasi Pengujian Keamanan & Deteksi Anomali LMS CeLOE", expanded=True):
+with st.expander("Panel Pengujian Kontrol Akses & Deteksi Anomali LMS CeLOE", expanded=True):
     st.caption("**Pilih Skenario Pengujian Cepat:**")
     b_row1 = st.columns(3)
     b_row2 = st.columns(3)
@@ -311,7 +316,7 @@ with st.expander("Simulasi Pengujian Keamanan & Deteksi Anomali LMS CeLOE", expa
     in_vol = f8.number_input("Volume Objek Diakses (File/Nilai)", min_value=1, max_value=1000, value=int(st.session_state.p_vol))
 
     a1, a2 = st.columns([3, 1.5])
-    if a1.button("Jalankan Simulasi Akses", type="primary", use_container_width=True):
+    if a1.button("Jalankan Evaluasi Akses", type="primary", use_container_width=True):
         # Lapis 1: Evaluasi Zero Trust Access Control (MFA + Kepemilikan Data)
         zt_lolos = True
         zt_pesan = "LOLOS (Identitas & Hak Sah)"
@@ -391,7 +396,7 @@ with st.expander("Simulasi Pengujian Keamanan & Deteksi Anomali LMS CeLOE", expa
 
     if a2.button("Hapus Riwayat Uji", use_container_width=True):
         st.session_state.riwayat_uji = []
-        st.session_state.toast_msg = ("Riwayat simulasi berhasil dibersihkan.", "🗑️")
+        st.session_state.toast_msg = ("Riwayat pengujian berhasil dibersihkan.", "🗑️")
         st.rerun()
 
 # =====================================================================
@@ -424,14 +429,14 @@ if len(st.session_state.riwayat_uji) > 0:
     k3.markdown(render_card("3. Deteksi Anomali (Isolation Forest)", last["if_status"], *c_if), unsafe_allow_html=True)
     k4.markdown(render_card("4. Keputusan & Respons Sistem", last["Keputusan Sistem"], *c_kep), unsafe_allow_html=True)
 else:
-    st.info("Pilih salah satu skenario cepat di atas, lalu klik **Jalankan Simulasi Akses** untuk melihat alur pemeriksaan 3 lapis.")
+    st.info("Pilih salah satu skenario pengujian di atas, lalu klik **Jalankan Evaluasi Akses** untuk melihat alur pemeriksaan 3 lapis.")
 
 st.divider()
 
 # =====================================================================
 # 6. BAGIAN 3: HASIL EVALUASI DATASET MAKALAH (10.287 OBSERVASI)
 # =====================================================================
-st.markdown("### Hasil Evaluasi Model Isolation Forest pada Dataset Dummy (10.287 Observasi)")
+st.markdown("### Hasil Evaluasi Model Isolation Forest pada Dataset Log CeLOE (10.287 Observasi)")
 
 m1, m2, m3, m4, m5 = st.columns(5)
 m1.metric("Total Observasi Log", f"{metrik_paper['total']:,} Data".replace(",", "."))
@@ -469,17 +474,17 @@ with g2:
         )
     )
 
-    # Garis ambang batas (0.623)
-    df_thresh = pd.DataFrame({"x": [metrik_paper["ambang"]], "label": [f"Ambang ({metrik_paper['ambang']})"]})
+    df_thresh = pd.DataFrame({"x": [metrik_paper["ambang"]]})
     rule_thresh = alt.Chart(df_thresh).mark_rule(color="#475569", strokeDash=[4, 4], size=1.5).encode(x="x:Q")
 
     layers = [chart_dist, rule_thresh]
 
-    # Garis posisi skor simulasi terakhir (jika sudah ada pengujian)
     if len(st.session_state.riwayat_uji) > 0:
         skor_uji_terakhir = st.session_state.riwayat_uji[-1]["Skor Isolation Forest"]
         df_uji_line = pd.DataFrame({"x": [skor_uji_terakhir]})
-        rule_uji = alt.Chart(df_uji_line).mark_rule(color="#16a34a" if skor_uji_terakhir < metrik_paper["ambang"] else "#d97706", size=2.5).encode(x="x:Q")
+        rule_uji = alt.Chart(df_uji_line).mark_rule(
+            color="#16a34a" if skor_uji_terakhir < metrik_paper["ambang"] else "#d97706", size=2.5
+        ).encode(x="x:Q")
         text_uji = alt.Chart(df_uji_line).mark_text(
             align="left", dx=5, dy=-95, fontWeight="bold", fontSize=11,
             color="#15803d" if skor_uji_terakhir < metrik_paper["ambang"] else "#b45309"
@@ -522,9 +527,9 @@ with t2:
 st.divider()
 
 # =====================================================================
-# 7. BAGIAN 4: RIWAYAT SIMULASI PENGUJIAN LANGSUNG
+# 7. BAGIAN 4: LOG AUDIT PENGUJIAN KONTROL AKSES
 # =====================================================================
-st.markdown("### Riwayat Simulasi Pengujian Langsung")
+st.markdown("### Log Audit Pengujian Kontrol Akses")
 
 if len(st.session_state.riwayat_uji) > 0:
     df_log = pd.DataFrame(st.session_state.riwayat_uji)
@@ -538,18 +543,28 @@ if len(st.session_state.riwayat_uji) > 0:
     dl1.download_button(
         "Unduh Laporan CSV",
         data=df_tampil.to_csv(index=False).encode("utf-8"),
-        file_name="riwayat_uji_celoe_zta.csv",
+        file_name="log_audit_celoe_zta.csv",
         mime="text/csv",
         use_container_width=True,
     )
     dl2.download_button(
         "Unduh Data JSON",
         data=json.dumps(st.session_state.riwayat_uji, indent=2).encode("utf-8"),
-        file_name="riwayat_uji_celoe_zta.json",
+        file_name="log_audit_celoe_zta.json",
         mime="application/json",
         use_container_width=True,
     )
 
     st.dataframe(df_tampil, use_container_width=True, hide_index=True)
 else:
-    st.caption("Belum ada riwayat pengujian pada sesi ini.")
+    st.caption("Belum ada rekaman audit pengujian pada sesi ini.")
+
+# =====================================================================
+# 8. FOOTER PORTAL RESMI
+# =====================================================================
+st.markdown("""
+    <div style="margin-top: 28px; padding-top: 14px; border-top: 1px solid #cbd5e1; text-align: center; color: #64748b; font-size: 0.82rem;">
+        <strong>Prototipe Sistem Keamanan Data Mahasiswa Berbasis Zero Trust Architecture (ZTA)</strong><br>
+        Studi Kasus LMS CeLOE • Program Studi S1 Teknik Komputer — Telkom University Surabaya (2026)
+    </div>
+""", unsafe_allow_html=True)

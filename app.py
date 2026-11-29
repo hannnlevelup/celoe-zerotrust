@@ -3,7 +3,6 @@ import pandas as pd
 import numpy as np
 import altair as alt
 import urllib.request
-import urllib.error
 import json
 from datetime import datetime, timezone
 from sklearn.ensemble import IsolationForest
@@ -39,78 +38,67 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # =====================================================================
-# 1. BANGKITKAN DATA DUMMY & LATIH ISOLATION FOREST (PERSIS SIMULASI PAPER)
+# 1. BANGKITKAN DATA DUMMY & LATIH ISOLATION FOREST (100% IDENTIK SIMULASI PAPER)
 # =====================================================================
 @st.cache_resource
 def bangun_model_dan_dataset_paper():
     rng = np.random.default_rng(42)
-    jumlah_hari = 14
-    roles = {"mahasiswa": 1200, "dosen": 60, "staf": 15, "admin": 5}
-    rata_request = {"mahasiswa": 60, "dosen": 90, "staf": 40, "admin": 70}
-    rata_volume = {"mahasiswa": 25, "dosen": 80, "staf": 20, "admin": 40}
+
+    JUMLAH_HARI = 14
+    roles = {'mahasiswa': 1200, 'dosen': 60, 'staf': 15, 'admin': 5}
+    rata_request = {'mahasiswa': 60, 'dosen': 90, 'staf': 40, 'admin': 70}
+    rata_volume  = {'mahasiswa': 25, 'dosen': 80, 'staf': 20, 'admin': 40}
 
     rows, uid = [], 0
     for role, n in roles.items():
         for _ in range(n):
             uid += 1
-            hari_aktif = rng.choice(jumlah_hari, size=rng.integers(5, 12), replace=False)
+            hari_aktif = rng.choice(JUMLAH_HARI, size=rng.integers(5, 12), replace=False)
             for d in hari_aktif:
-                jam = int(np.clip(rng.normal(13 if role != "mahasiswa" else 15, 3), 6, 23))
-                login = rng.poisson(2) + 1
-                gagal = rng.poisson(0.2)
+                jam    = int(np.clip(rng.normal(13 if role != 'mahasiswa' else 15, 3), 6, 23))
+                login  = rng.poisson(2) + 1
+                gagal  = rng.poisson(0.2)
                 device = int(rng.random() < 0.05)
-                req = int(rng.normal(rata_request[role], 15))
-                tolak = rng.poisson(0.3)
-                aksi = rng.integers(1, 5) if role == "mahasiswa" else rng.integers(2, 7)
-                vol = int(abs(rng.normal(rata_volume[role], 8)))
-                rows.append([
-                    uid, role, d, jam, login, gagal, device,
-                    max(req, 5), tolak, aksi, vol, 0, "Normal"
-                ])
+                req    = int(rng.normal(rata_request[role], 15))
+                tolak  = rng.poisson(0.3)
+                aksi   = rng.integers(1, 5) if role == 'mahasiswa' else rng.integers(2, 7)
+                vol    = int(abs(rng.normal(rata_volume[role], 8)))
+                rows.append([uid, role, d, jam, login, gagal, device,
+                             max(req, 5), tolak, aksi, vol, 0, 'normal'])
 
-    kolom = [
-        "user", "role", "day", "hour", "login", "fail", "dev",
-        "req", "denied", "act", "vol", "label", "skenario"
-    ]
+    kolom = ['user', 'role', 'day', 'hour', 'login', 'fail', 'dev',
+             'req', 'denied', 'act', 'vol', 'label', 'skenario']
     df_sim = pd.DataFrame(rows, columns=kolom)
 
     def sisipkan(jumlah, kode, ubah):
         nonlocal df_sim
-        tambahan = []
         for _ in range(jumlah):
             r = df_sim.sample(1, random_state=int(rng.integers(1e9))).iloc[0].copy()
             ubah(r)
-            r["label"], r["skenario"] = 1, kode
-            tambahan.append(r)
-        df_sim = pd.concat([df_sim, pd.DataFrame(tambahan)], ignore_index=True)
+            r['label'], r['skenario'] = 1, kode
+            df_sim = pd.concat([df_sim, r.to_frame().T])
 
-    # S1: Buka Data Mahasiswa Lain
-    sisipkan(25, "Buka Data Mahasiswa Lain", lambda r: (
-        r.__setitem__("denied", rng.integers(8, 20)),
-        r.__setitem__("req", rng.integers(120, 200)),
-    ))
-    # S2: Akun Dosen Dipakai Pihak Lain
-    sisipkan(25, "Akun Dosen Dipakai Pihak Lain", lambda r: (
-        r.__setitem__("dev", 1),
-        r.__setitem__("hour", rng.integers(0, 5)),
-        r.__setitem__("fail", rng.integers(3, 8)),
-        r.__setitem__("vol", rng.integers(100, 200)),
-    ))
-    # S4: Login Gagal Berulang (Dini Hari)
-    sisipkan(20, "Login Gagal Berulang (Dini Hari)", lambda r: (
-        r.__setitem__("fail", rng.integers(6, 15)),
-        r.__setitem__("hour", rng.integers(0, 5)),
-        r.__setitem__("login", rng.integers(6, 12)),
-    ))
-    # S5: Unduh Banyak Data Sekaligus
-    sisipkan(20, "Unduh Banyak Data Sekaligus", lambda r: (
-        r.__setitem__("req", rng.integers(300, 600)),
-        r.__setitem__("vol", rng.integers(250, 500)),
-    ))
+    # S1: mahasiswa mencoba membuka data mahasiswa lain
+    sisipkan(25, 'S1', lambda r: (r.__setitem__('denied', rng.integers(8, 20)),
+                                  r.__setitem__('req', rng.integers(120, 200))))
+    # S2: akun dosen dicuri
+    sisipkan(25, 'S2', lambda r: (r.__setitem__('dev', 1),
+                                  r.__setitem__('hour', rng.integers(0, 5)),
+                                  r.__setitem__('fail', rng.integers(3, 8)),
+                                  r.__setitem__('vol', rng.integers(100, 200))))
+    # S4: login tidak biasa (brute force dini hari)
+    sisipkan(20, 'S4', lambda r: (r.__setitem__('fail', rng.integers(6, 15)),
+                                  r.__setitem__('hour', rng.integers(0, 5)),
+                                  r.__setitem__('login', rng.integers(6, 12))))
+    # S5: unduh data massal
+    sisipkan(20, 'S5', lambda r: (r.__setitem__('req', rng.integers(300, 600)),
+                                  r.__setitem__('vol', rng.integers(250, 500))))
 
-    fitur = ["login", "fail", "hour", "dev", "req", "denied", "act", "vol"]
+    df_sim = df_sim.reset_index(drop=True)
+
+    fitur = ['login', 'fail', 'hour', 'dev', 'req', 'denied', 'act', 'vol']
     X = df_sim[fitur].astype(float).values
-    y = df_sim["label"].astype(int).values
+    y = df_sim['label'].astype(int).values
 
     model = IsolationForest(
         n_estimators=100,
@@ -140,8 +128,16 @@ def bangun_model_dan_dataset_paper():
         "fpr": round(fp / (fp + tn) * 100, 2),
         "auc": round(roc_auc_score(y, skor), 3),
         "ambang": round(ambang, 3),
+        "ambang_raw": ambang,
         "mean_norm": round(float(skor[y == 0].mean()), 2),
         "mean_anom": round(float(skor[y == 1].mean()), 2),
+    }
+
+    label_skenario_map = {
+        "S1": "S1: Buka Data Mahasiswa Lain",
+        "S2": "S2: Akun Dosen Dipakai Pihak Lain",
+        "S4": "S4: Login Gagal Berulang (Dini Hari)",
+        "S5": "S5: Unduh Banyak Data Sekaligus",
     }
 
     per_skenario = (
@@ -150,7 +146,8 @@ def bangun_model_dan_dataset_paper():
         .agg(["count", "sum"])
         .reset_index()
     )
-    per_skenario.columns = ["Skenario", "Jumlah", "Terdeteksi"]
+    per_skenario.columns = ["Kode", "Jumlah", "Terdeteksi"]
+    per_skenario["Skenario"] = per_skenario["Kode"].map(label_skenario_map)
     per_skenario["Recall (%)"] = (
         per_skenario["Terdeteksi"] / per_skenario["Jumlah"] * 100
     ).round(1)
@@ -346,9 +343,10 @@ with st.expander("Simulasi Pengujian Keamanan & Deteksi Anomali LMS CeLOE", expa
             float(in_login), float(in_fail), float(in_hour), float(dev_num),
             float(in_req), float(in_denied), float(in_act), float(in_vol)
         ]])
-        skor_if = round(float(-if_model.score_samples(fitur_uji)[0]), 3)
+        skor_raw = float(-if_model.score_samples(fitur_uji)[0])
+        skor_if = round(skor_raw, 3)
         ambang_s = metrik_paper["ambang"]
-        is_anomali = skor_if >= ambang_s
+        is_anomali = skor_raw >= metrik_paper["ambang_raw"]
 
         # Keputusan Terintegrasi Sesuai Gambar 1 & Gambar 2 Paper
         if not zt_lolos:
@@ -455,23 +453,40 @@ with g1:
     )
     bars = chart_recall.mark_bar(size=45, color="#1f4e79")
     labels = chart_recall.mark_text(dy=-8, fontWeight="bold", fontSize=12).encode(text="Recall (%):Q")
-    st.altair_chart((bars + labels).properties(height=230), use_container_width=True)
+    st.altair_chart((bars + labels).properties(height=240), use_container_width=True)
 
 with g2:
-    st.markdown("**Grafik 2: Sebaran Skor Normal vs Anomali**")
+    st.markdown("**Grafik 2: Sebaran Skor Normal vs Anomali (dan Posisi Uji Terakhir)**")
     df_hist = df_paper[["skor_anomali", "label"]].copy()
     df_hist["Kategori"] = df_hist["label"].map({0: "Normal (10.197)", 1: "Anomali Sisipan (90)"})
     chart_dist = (
         alt.Chart(df_hist)
-        .mark_bar(opacity=0.8)
+        .mark_bar(opacity=0.82)
         .encode(
-            x=alt.X("skor_anomali:Q", bin=alt.Bin(maxbins=30), title="Skor Anomali s(x,n)"),
+            x=alt.X("skor_anomali:Q", bin=alt.Bin(maxbins=35), title="Skor Anomali s(x,n)"),
             y=alt.Y("count():Q", scale=alt.Scale(type="symlog"), title="Jumlah Observasi (Skala Log)"),
             color=alt.Color("Kategori:N", scale=alt.Scale(range=["#93c5fd", "#dc2626"])),
         )
-        .properties(height=230)
     )
-    st.altair_chart(chart_dist, use_container_width=True)
+
+    # Garis ambang batas (0.623)
+    df_thresh = pd.DataFrame({"x": [metrik_paper["ambang"]], "label": [f"Ambang ({metrik_paper['ambang']})"]})
+    rule_thresh = alt.Chart(df_thresh).mark_rule(color="#475569", strokeDash=[4, 4], size=1.5).encode(x="x:Q")
+
+    layers = [chart_dist, rule_thresh]
+
+    # Garis posisi skor simulasi terakhir (jika sudah ada pengujian)
+    if len(st.session_state.riwayat_uji) > 0:
+        skor_uji_terakhir = st.session_state.riwayat_uji[-1]["Skor Isolation Forest"]
+        df_uji_line = pd.DataFrame({"x": [skor_uji_terakhir]})
+        rule_uji = alt.Chart(df_uji_line).mark_rule(color="#16a34a" if skor_uji_terakhir < metrik_paper["ambang"] else "#d97706", size=2.5).encode(x="x:Q")
+        text_uji = alt.Chart(df_uji_line).mark_text(
+            align="left", dx=5, dy=-95, fontWeight="bold", fontSize=11,
+            color="#15803d" if skor_uji_terakhir < metrik_paper["ambang"] else "#b45309"
+        ).encode(x="x:Q", text=alt.value(f"Uji Terakhir: {skor_uji_terakhir:.3f}"))
+        layers.extend([rule_uji, text_uji])
+
+    st.altair_chart(alt.layer(*layers).properties(height=240), use_container_width=True)
 
 t1, t2 = st.columns(2)
 with t1:
